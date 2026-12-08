@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>transITS · Pilih Titik Lokasi</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #0b1b3f; display: flex; height: 100vh; }
+  aside { width: 380px; display: flex; flex-direction: column; border-right: 1px solid #e3e8f2; background: #f7f9fd; }
+  header { background: #0033a0; color: #fff; padding: 16px 18px; }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 6px 0 0; font-size: 13px; opacity: .85; line-height: 1.45; }
+  .daftar { flex: 1; overflow: auto; padding: 10px 12px; }
+  h2 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #5a6a8a; margin: 14px 6px 6px; }
+  .item { background: #fff; border: 2px solid #e3e8f2; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .item:hover { border-color: #9db4e6; }
+  .item.aktif { border-color: #0033a0; box-shadow: 0 4px 14px rgba(0,51,160,.15); }
+  .item .atas { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .no { background: #0033a0; color: #fff; border-radius: 99px; min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; }
+  .item.tempat .no { background: #f5b700; color: #0b1b3f; }
+  .ubah { margin-left: auto; font-size: 11px; font-weight: 700; color: #0a8a4a; }
+  .item input { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid #d6deec; border-radius: 8px; font: inherit; font-size: 12px; }
+  .koor { font-size: 11px; color: #5a6a8a; margin-top: 4px; font-family: ui-monospace, monospace; }
+  footer { padding: 12px; border-top: 1px solid #e3e8f2; background: #fff; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 12px; width: 100%; cursor: pointer; background: #0033a0; color: #fff; transition: transform .1s, background .15s; }
+  button:hover { background: #00287f; } button:active { transform: scale(.98); }
+  #peta { flex: 1; }
+  .petunjuk { position: absolute; z-index: 999; top: 12px; left: 50%; transform: translateX(-50%); background: #0b1b3f; color: #fff; padding: 10px 16px; border-radius: 99px; font-size: 13px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; }
+  .pin { background: #0033a0; color: #fff; border: 3px solid #fff; border-radius: 99px; width: 30px; height: 30px; display: grid; place-items: center; font-weight: 800; font-size: 13px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .pin.tempat { background: #f5b700; color: #0b1b3f; }
+  .pin.aktif { outline: 4px solid #22d3ee; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0a8a4a; color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 700; z-index: 9999; }
+  main { flex: 1; position: relative; display: flex; }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>📍 Pilih Titik Lokasi transITS</h1>
+    <p>1) Klik nama tempat di daftar. 2) Klik titik yang tepat di peta (atau geser pinnya). 3) Klik <b>Salin SQL</b>, lalu Run di SQL Editor Supabase.</p>
+  </header>
+  <div class="daftar" id="daftar"></div>
+  <footer><button id="salin">Salin SQL</button></footer>
+</aside>
+<main>
+  <div id="peta"></div>
+  <div class="petunjuk" id="petunjuk">Pilih tempat di daftar kiri dulu</div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Titik saat ini (sama dengan isi awal supabase/schema.sql)
+const titik = [
+  { jenis: 'shelter', urutan: 1, nama: 'Asrama',               ket: 'Titik awal',     lat: -7.28870, lng: 112.79520 },
+  { jenis: 'shelter', urutan: 2, nama: 'Masjid Manarul',       ket: 'Shelter antara', lat: -7.28420, lng: 112.79380 },
+  { jenis: 'shelter', urutan: 3, nama: 'Pintu Keluar Gerbang', ket: 'Shelter antara', lat: -7.28600, lng: 112.78990 },
+  { jenis: 'shelter', urutan: 4, nama: 'Teknik Lingkungan',    ket: 'Shelter antara', lat: -7.28050, lng: 112.79430 },
+  { jenis: 'shelter', urutan: 5, nama: 'Rektorat',             ket: 'Shelter antara', lat: -7.28250, lng: 112.79510 },
+  { jenis: 'shelter', urutan: 6, nama: 'Kantin Pusat',         ket: 'Titik akhir',    lat: -7.28440, lng: 112.79600 },
+  { jenis: 'tempat', asli: 'Gedung Teknik Informatika', nama: 'Gedung Teknik Informatika', ket: 'Departemen Informatika. Pintu masuk utama.', lat: -7.27960, lng: 112.79730 },
+  { jenis: 'tempat', asli: 'Perpustakaan ITS',          nama: 'Perpustakaan ITS',          ket: 'Gedung Perpustakaan. Lobi depan.',            lat: -7.28160, lng: 112.79580 },
+  { jenis: 'tempat', asli: 'Rektorat ITS',              nama: 'Rektorat ITS',              ket: 'Gedung Rektorat. Lobi utama.',                lat: -7.28250, lng: 112.79510 },
+  { jenis: 'tempat', asli: 'Masjid Manarul Ilmi',       nama: 'Masjid Manarul Ilmi',       ket: 'Gerbang samping masjid.',                     lat: -7.28420, lng: 112.79380 },
+  { jenis: 'tempat', asli: 'Kantin Pusat ITS',          nama: 'Kantin Pusat ITS',          ket: 'Depan pintu masuk kantin.',                   lat: -7.28440, lng: 112.79600 },
+  { jenis: 'tempat', asli: 'Asrama Mahasiswa ITS',      nama: 'Asrama Mahasiswa ITS',      ket: 'Depan pos satpam asrama.',                    lat: -7.28870, lng: 112.79520 },
+  { jenis: 'tempat', asli: 'Teknik Lingkungan',         nama: 'Teknik Lingkungan',         ket: 'Halaman depan departemen.',                   lat: -7.28050, lng: 112.79430 },
+  { jenis: 'tempat', asli: 'Gerbang Utama ITS',         nama: 'Gerbang Utama ITS',         ket: 'Depan gerbang utama, Jl. Raya ITS.',          lat: -7.28600, lng: 112.78990 }
+]
+
+const SIMPAN = 'transits-pilih-titik'
+try { const s = JSON.parse(localStorage.getItem(SIMPAN)); if (Array.isArray(s) && s.length === titik.length) s.forEach((v, i) => Object.assign(titik[i], v)) } catch {}
+const simpan = () => localStorage.setItem(SIMPAN, JSON.stringify(titik))
+
+const peta = L.map('peta').setView([-7.2830, 112.7945], 17)
+const satelit = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Citra &copy; Esri' })
+const jalan = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap' })
+satelit.addTo(peta)
+L.control.layers({ 'Satelit': satelit, 'Peta jalan': jalan }).addTo(peta)
+
+let aktif = -1
+const label = (t, i) => t.jenis === 'shelter' ? t.urutan : String.fromCharCode(65 + i - 6)
+const pins = titik.map((t, i) => {
+  const m = L.marker([t.lat, t.lng], { draggable: true, icon: ikon(t, i, false) }).addTo(peta)
+    .bindTooltip(t.nama, { direction: 'top', offset: [0, -14] })
+  m.on('click', () => pilih(i))
+  m.on('dragend', () => { const p = m.getLatLng(); setTitik(i, p.lat, p.lng) })
+  return m
+})
+function ikon(t, i, on) {
+  return L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15],
+    html: `<div class="pin ${t.jenis === 'tempat' ? 'tempat' : ''} ${on ? 'aktif' : ''}">${label(t, i)}</div>` })
+}
+
+function setTitik(i, lat, lng) {
+  titik[i].lat = +lat.toFixed(6); titik[i].lng = +lng.toFixed(6); titik[i].diubah = true
+  pins[i].setLatLng([titik[i].lat, titik[i].lng]); simpan(); gambar()
+}
+
+function pilih(i) {
+  aktif = i
+  pins.forEach((m, j) => m.setIcon(ikon(titik[j], j, j === i)))
+  peta.panTo([titik[i].lat, titik[i].lng])
+  document.getElementById('petunjuk').textContent = `Klik titik yang tepat untuk: ${titik[i].nama}`
+  gambar()
+}
+
+peta.on('click', (e) => { if (aktif >= 0) setTitik(aktif, e.latlng.lat, e.latlng.lng) })
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+function gambar() {
+  const kartu = (t, i) => `
+    <div class="item ${t.jenis} ${i === aktif ? 'aktif' : ''}" data-i="${i}">
+      <div class="atas"><span class="no">${label(t, i)}</span>${esc(t.nama)}${t.diubah ? '<span class="ubah">✓ diubah</span>' : ''}</div>
+      ${i === aktif ? `
+        ${t.jenis === 'tempat' ? `<input data-f="nama" value="${esc(t.nama)}" placeholder="Nama tempat">` : ''}
+        <input data-f="ket" value="${esc(t.ket)}" placeholder="${t.jenis === 'shelter' ? 'Keterangan (mis. Depan pintu asrama)' : 'Detail titik jemput'}">` : ''}
+      <div class="koor">${t.lat.toFixed(6)}, ${t.lng.toFixed(6)}</div>
+    </div>`
+  document.getElementById('daftar').innerHTML =
+    '<h2>Shelter BuggyCar (urutan rute)</h2>' + titik.map((t, i) => t.jenis === 'shelter' ? kartu(t, i) : '').join('') +
+    '<h2>Tempat populer ITS Ride</h2>' + titik.map((t, i) => t.jenis === 'tempat' ? kartu(t, i) : '').join('')
+  document.querySelectorAll('.item').forEach((el) => el.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') pilih(+el.dataset.i) }))
+  document.querySelectorAll('.item input').forEach((inp) => inp.addEventListener('input', () => {
+    const t = titik[aktif]; t[inp.dataset.f] = inp.value; t.diubah = true; simpan()
+    if (inp.dataset.f === 'nama') pins[aktif].setTooltipContent(inp.value)
+  }))
+}
+gambar()
+
+const q = (s) => `'${String(s).trim().replace(/'/g, "''")}'`
+document.getElementById('salin').onclick = async () => {
+  const baris = ['-- transITS: perbarui titik lokasi (dibuat oleh pilih-titik.html)']
+  titik.forEach((t) => {
+    if (t.jenis === 'shelter')
+      baris.push(`update public.shelters set keterangan = ${q(t.ket)}, lat = ${t.lat}, lng = ${t.lng} where urutan = ${t.urutan};`)
+    else
+      baris.push(`update public.places set nama = ${q(t.nama)}, detail = ${q(t.ket)}, lat = ${t.lat}, lng = ${t.lng} where nama = ${q(t.asli)};`)
+  })
+  baris.push('select urutan, nama, keterangan, lat, lng from public.shelters order by urutan;')
+  const sql = baris.join('\n')
+  try { await navigator.clipboard.writeText(sql) } catch { prompt('Salin teks ini:', sql) }
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = 'SQL tersalin! Tempel di SQL Editor Supabase lalu klik Run.'
+  document.body.appendChild(d); setTimeout(() => d.remove(), 3500)
+}
+</script>
+</body>
+</html>
