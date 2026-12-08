@@ -1,0 +1,23 @@
+{
+  "name": "transits",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n penumpang,ride,shuttle -c blue,cyan,yellow \"npm:dev:penumpang\" \"npm:dev:ride\" \"npm:dev:shuttle\"",
+    "dev:penumpang": "vite --config apps/penumpang/vite.config.js",
+    "dev:ride": "vite --config apps/pengemudi-ride/vite.config.js",
+    "dev:shuttle": "vite --config apps/pengemudi-shuttle/vite.config.js",
+    "build": "npm run build:penumpang && npm run build:ride && npm run build:shuttle",
+    "build:penumpang": "vite build --config apps/penumpang/vite.config.js",
+    "build:ride": "vite build --config apps/pengemudi-ride/vite.config.js",
+    "build:shuttle": "vite build --config apps/pengemudi-shuttle/vite.config.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1",
+    "vite": "^5.4.10"
+  }
+}
