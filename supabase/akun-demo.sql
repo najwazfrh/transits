@@ -8,8 +8,8 @@
 --    demo.penumpang@transits.test  → web Penumpang
 --    demo.ride@transits.test       → web Pengemudi ITS Ride
 --    demo.shuttle@transits.test    → web Pengemudi BuggyCar
---  Kata sandi ketiganya sama, lihat DEMO_SANDI di shared/demo.js
---  (kalau kamu ganti di sana, ganti juga di baris "sandi" di bawah).
+--  Kata sandi ketiganya sama: lihat baris "sandi" di bawah.
+--  Mau ganti kata sandi? Ubah baris itu lalu Run lagi file ini.
 -- =====================================================================
 do $$
 declare

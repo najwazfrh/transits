@@ -4,7 +4,6 @@
 // =====================================================================
 import { sb } from './supabase.js'
 import { esc, icons, logo, toast, sibuk, pesanError, $ } from './ui.js'
-import { DEMO_AKTIF, DEMO_SANDI, AKUN_DEMO } from './demo.js'
 
 export const NAMA_PERAN = {
   penumpang: 'Penumpang',
@@ -76,8 +75,6 @@ export function buatAuth({ peran, judulApp }) {
           <p class="msg bad" id="err" hidden></p>
           <div class="row-between mt-2" style="margin-bottom:16px"><span></span><a href="#lupa" class="small strong">Lupa kata sandi?</a></div>
           <button class="btn btn-primary btn-lg" id="kirim">Masuk</button>
-          ${DEMO_AKTIF && AKUN_DEMO[peran] ? `<button type="button" class="btn btn-soft btn-lg mt-2" id="demo">Masuk pakai akun demo</button>
-          <p class="muted small mt-2" style="text-align:center">Akun contoh: ${esc(AKUN_DEMO[peran].nama)}</p>` : ''}
         </form>
         <p class="auth-alt">Belum punya akun? <a href="#daftar" class="strong">Buat akun</a></p>
       </div>`
@@ -91,19 +88,13 @@ export function buatAuth({ peran, judulApp }) {
       if (!emailValid(email) || !pw) { tampilErr(err, !email || !pw ? 'Email dan kata sandi wajib diisi.' : 'Masukkan alamat email yang valid.'); return }
       await coba(email, pw, $('#kirim', el), err)
     }
-    const tDemo = $('#demo', el)
-    if (tDemo) tDemo.onclick = () => {
-      $('#email', el).value = AKUN_DEMO[peran].email
-      $('#pw', el).value = DEMO_SANDI
-      coba(AKUN_DEMO[peran].email, DEMO_SANDI, tDemo, $('#err', el), true)
-    }
-    async function coba(email, pw, btn, err, demo = false) {
+    async function coba(email, pw, btn, err) {
       sibuk(btn, true, 'Sedang masuk...')
       const { error } = await sb.auth.signInWithPassword({ email, password: pw })
       if (error) {
         sibuk(btn, false)
-        tampilErr(err, demo ? 'Akun demo belum dibuat. Jalankan file supabase/akun-demo.sql di SQL Editor Supabase dulu.' : pesanError(error))
-        if (!demo) $('#pw', el).classList.add('bad')
+        tampilErr(err, pesanError(error))
+        $('#pw', el).classList.add('bad')
         return
       }
       state.session = (await sb.auth.getSession()).data.session

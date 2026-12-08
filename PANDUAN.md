@@ -85,7 +85,7 @@ Kalau cuma mau menyalakan satu web: `npm run dev:penumpang`, `npm run dev:ride`,
 
 ## Langkah 6 — Buat akun & setujui pengemudi
 
-**Cara cepat untuk demo:** buka Supabase > **SQL Editor** > **New query**, tempel isi file `supabase/akun-demo.sql`, lalu klik **Run**. Ini membuat 3 akun contoh yang langsung aktif (penumpang, pengemudi Ride, pengemudi BuggyCar). Setelah itu, di halaman login tiap web cukup klik **"Masuk pakai akun demo"**. Tombol ini bisa disembunyikan lewat `DEMO_AKTIF = false` di `shared/demo.js`.
+**Cara cepat untuk demo:** buka Supabase > **SQL Editor** > **New query**, tempel isi file `supabase/akun-demo.sql`, lalu klik **Run**. Ini membuat 3 akun contoh yang langsung aktif (penumpang, pengemudi Ride, pengemudi BuggyCar). Daftar email dan kata sandinya ada di file `AKUN-DEMO.md` (file ini hanya ada di laptopmu, tidak ikut ke GitHub).
 
 
 1. Buka web **Penumpang** → **Buat akun**. Akun penumpang langsung aktif.
