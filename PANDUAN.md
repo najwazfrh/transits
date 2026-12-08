@@ -139,6 +139,11 @@ Ulangi langkah ini **3 kali**, sekali untuk setiap web:
 | `transits-ride` | `npm run build:ride` | `apps/pengemudi-ride/dist` |
 | `transits-buggy` | `npm run build:shuttle` | `apps/pengemudi-shuttle/dist` |
 
+Link yang sudah online:
+- Penumpang: https://transits-penumpang.vercel.app
+- Pengemudi ITS Ride: https://transits-ride.vercel.app
+- Pengemudi BuggyCar: https://transits-buggy.vercel.app
+
    - Framework Preset: **Other**
    - Root Directory: biarkan kosong (folder utama)
 3. Buka **Environment Variables**, tambahkan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (isinya sama dengan `.env`).
