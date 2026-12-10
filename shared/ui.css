@@ -580,3 +580,27 @@ body[data-app="shuttle"] .switch[aria-checked="true"] { background: var(--yel); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- pilihan peran (Masuk sebagai) ---------- */
+.peran-pilih { margin: 0 0 16px; }
+.peran-judul { font-size: 13px; font-weight: 700; color: var(--mute); margin: 0 0 8px 2px; }
+.peran-grid { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e7ecf5; border-radius: 16px; padding: 4px; }
+.peran-ind {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 16px) / 3); border-radius: 12px;
+  background: #fff; box-shadow: var(--sh-1); transition: transform .4s var(--spring);
+}
+.peran-grid[data-i="1"] .peran-ind { transform: translateX(calc(100% + 4px)); }
+.peran-grid[data-i="2"] .peran-ind { transform: translateX(calc(200% + 8px)); }
+.peran-opsi {
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
+  padding: 10px 4px; border-radius: 12px; color: var(--mute); text-decoration: none; transition: color .25s, transform .15s;
+}
+.peran-opsi:hover { color: var(--navy); }
+.peran-opsi:active { transform: scale(.96); }
+.peran-opsi b { font-size: 13.5px; font-weight: 800; }
+.peran-opsi small { font-size: 11px; opacity: .8; line-height: 1.2; }
+.peran-ikon { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(0,51,160,.08); transition: background .25s, color .25s; }
+.peran-ikon svg { width: 19px; height: 19px; }
+.peran-opsi.on { color: var(--navy-900); }
+.peran-opsi.on .peran-ikon { background: var(--navy); color: #fff; }
+.auth.pindah { opacity: .55; transform: translateY(4px); transition: opacity .25s, transform .25s; pointer-events: none; }

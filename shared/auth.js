@@ -4,6 +4,7 @@
 // =====================================================================
 import { sb } from './supabase.js'
 import { esc, icons, logo, toast, sibuk, pesanError, $ } from './ui.js'
+import { urlPeran } from './tautan.js'
 
 export const NAMA_PERAN = {
   penumpang: 'Penumpang',
@@ -62,10 +63,41 @@ export function buatAuth({ peran, judulApp }) {
   const kepala = (judul, sub) => `
     <div class="auth-top">${logo(judulApp, true)}<h1>${esc(judul)}</h1><p>${esc(sub)}</p></div>`
 
+  // Pilihan "Masuk sebagai / Daftar sebagai" — tiap peran punya web sendiri
+  const OPSI_PERAN = [
+    { k: 'penumpang', ikon: 'user', label: 'Penumpang', sub: 'Pesan perjalanan' },
+    { k: 'driver_ride', ikon: 'motor', label: 'ITS Ride', sub: 'Pengemudi motor' },
+    { k: 'driver_shuttle', ikon: 'bus', label: 'BuggyCar', sub: 'Pengemudi shuttle' }
+  ]
+  const pilihPeran = (judul) => `
+    <div class="peran-pilih">
+      <p class="peran-judul">${esc(judul)}</p>
+      <div class="peran-grid" data-i="${OPSI_PERAN.findIndex((o) => o.k === peran)}">
+        <span class="peran-ind"></span>
+        ${OPSI_PERAN.map((o) => `
+          <a class="peran-opsi ${o.k === peran ? 'on' : ''}" data-peran="${o.k}" href="${o.k === peran ? '#' : esc(urlPeran(o.k))}"
+             ${o.k === peran ? 'aria-current="true"' : ''}>
+            <span class="peran-ikon">${icons[o.ikon]}</span><b>${esc(o.label)}</b><small>${esc(o.sub)}</small>
+          </a>`).join('')}
+      </div>
+    </div>`
+  function pasangPilihPeran(el, hash) {
+    el.querySelectorAll('.peran-opsi').forEach((a, i) => a.addEventListener('click', (e) => {
+      e.preventDefault()
+      if (a.dataset.peran === peran) return
+      const grid = a.parentElement
+      grid.dataset.i = i
+      grid.querySelectorAll('.peran-opsi').forEach((x) => x.classList.toggle('on', x === a))
+      el.querySelector('.auth')?.classList.add('pindah')
+      setTimeout(() => { location.href = urlPeran(a.dataset.peran, hash) }, 260)
+    }))
+  }
+
   function masuk({ el }) {
     el.innerHTML = `
       <div class="auth">
         ${kepala('Selamat datang kembali', pengemudi ? `Masuk sebagai ${NAMA_PERAN[peran]}.` : 'Masuk untuk memesan perjalanan kampusmu.')}
+        ${pilihPeran('Masuk sebagai')}
         <form class="card" id="f" novalidate>
           <label class="field"><span>Email</span>
             <input class="input" id="email" type="email" autocomplete="username" placeholder="nama@its.ac.id" required></label>
@@ -79,6 +111,7 @@ export function buatAuth({ peran, judulApp }) {
         <p class="auth-alt">Belum punya akun? <a href="#daftar" class="strong">Buat akun</a></p>
       </div>`
     pasangMata(el)
+    pasangPilihPeran(el, 'masuk')
     $('#f', el).onsubmit = async (e) => {
       e.preventDefault()
       const email = $('#email', el).value.trim(), pw = $('#pw', el).value
@@ -108,6 +141,7 @@ export function buatAuth({ peran, judulApp }) {
     el.innerHTML = `
       <div class="auth">
         ${kepala('Buat akun', pengemudi ? `Daftar sebagai ${NAMA_PERAN[peran]}. Akun akan aktif setelah disetujui admin.` : 'Daftar untuk mulai perjalanan kampusmu bersama transITS.')}
+        ${pilihPeran('Daftar sebagai')}
         <form class="card" id="f" novalidate>
           <label class="field"><span>Nama lengkap</span><input class="input" id="nama" autocomplete="name" placeholder="Nama lengkap" required></label>
           <label class="field"><span>Email</span><input class="input" id="email" type="email" autocomplete="email" placeholder="nama@its.ac.id" required>
@@ -131,6 +165,7 @@ export function buatAuth({ peran, judulApp }) {
         <p class="auth-alt">Sudah punya akun? <a href="#masuk" class="strong">Masuk</a></p>
       </div>`
     pasangMata(el)
+    pasangPilihPeran(el, 'daftar')
     const f = $('#f', el), btn = $('#kirim', el)
     const nilai = (id) => ($('#' + id, el)?.value || '').trim()
     const warna = ['', 'var(--err)', 'var(--warn)', 'var(--ok)']
@@ -245,8 +280,11 @@ export function buatAuth({ peran, judulApp }) {
       <div class="auth">${kepala('Akun untuk aplikasi lain', '')}
         <div class="card center"><div class="big-icon err">${icons.alert}</div>
         <h3 class="card-title">Akun ini terdaftar sebagai ${esc(NAMA_PERAN[r] || 'peran lain')}</h3>
-        <p class="muted small mt-2">Web ini khusus untuk ${esc(NAMA_PERAN[peran])}. Buka web ${esc(NAMA_PERAN[r] || 'yang sesuai')}, atau keluar lalu daftar dengan email lain.</p>
-        <button class="btn btn-primary mt-5" id="out">Keluar</button></div></div>`
+        <p class="muted small mt-2">Web ini khusus untuk ${esc(NAMA_PERAN[peran])}. Kamu akan diarahkan ke web ${esc(NAMA_PERAN[r] || 'yang sesuai')} dan perlu masuk sekali lagi di sana.</p>
+        ${NAMA_PERAN[r] ? `<button class="btn btn-primary btn-lg mt-5" id="ke">Buka web ${esc(NAMA_PERAN[r])}</button>` : ''}
+        <button class="btn btn-ghost mt-2" id="out">Keluar</button></div></div>`
+    const ke = $('#ke', el)
+    if (ke) ke.onclick = async () => { sibuk(ke, true, 'Membuka...'); await keluar(); location.href = urlPeran(r, 'masuk') }
     $('#out', el).onclick = async () => { await keluar(); location.hash = 'masuk' }
   }
 
