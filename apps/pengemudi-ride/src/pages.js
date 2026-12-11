@@ -4,6 +4,7 @@
 import { sb } from '../../../shared/supabase.js'
 import { esc, icons, toast, sibuk, pesanError, konfirmasi, kosong, skeleton, kartuRute, rupiah, jarak, jam, tanggal, lalu, inisial, getar, kode, $ } from '../../../shared/ui.js'
 import { buatPeta, ikon, geserHalus, pasKan, tautanGmaps, L } from '../../../shared/map.js'
+import { gambarRute } from '../../../shared/rute.js'
 import { hitungJarak, estimasiMenit } from '../../../shared/geo.js'
 import { auth, presensi, TUGAS_AKTIF } from './ctx.js'
 
@@ -167,7 +168,7 @@ export async function tugas({ el, masihAktif }) {
   const peta = buatPeta($('#peta', el))
   L.marker([o.pickup_lat, o.pickup_lng], { icon: ikon.A() }).addTo(peta)
   L.marker([o.dest_lat, o.dest_lng], { icon: ikon.B() }).addTo(peta)
-  L.polyline([[o.pickup_lat, o.pickup_lng], [o.dest_lat, o.dest_lng]], { color: '#0033a0', weight: 4, dashArray: '8 10', opacity: 0.7 }).addTo(peta)
+  gambarRute(peta, [{ lat: o.pickup_lat, lng: o.pickup_lng }, { lat: o.dest_lat, lng: o.dest_lng }])
   let saya = null
   pasKan(peta, [presensi.posisi && [presensi.posisi.lat, presensi.posisi.lng], [o.pickup_lat, o.pickup_lng], [o.dest_lat, o.dest_lng]])
 

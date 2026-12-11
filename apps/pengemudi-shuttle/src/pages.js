@@ -4,6 +4,7 @@
 import { sb } from '../../../shared/supabase.js'
 import { esc, icons, toast, sibuk, pesanError, kosong, skeleton, jarak, lalu, getar, $ } from '../../../shared/ui.js'
 import { buatPeta, ikon, geserHalus, pasKan, L } from '../../../shared/map.js'
+import { gambarRute } from '../../../shared/rute.js'
 import { hitungJarak, estimasiMenit } from '../../../shared/geo.js'
 import { ilustrasiBuggy } from '../../../shared/art.js'
 import { auth, presensi } from './ctx.js'
@@ -64,7 +65,7 @@ export async function beranda({ el, masihAktif }) {
   if (!masihAktif()) { peta.remove(); lepasSaklar(); return }
   let daftarMinta = minta
 
-  L.polyline(shelters.map((s) => [s.lat, s.lng]), { color: '#0033a0', weight: 6, opacity: 0.85, lineJoin: 'round' }).addTo(peta)
+  gambarRute(peta, shelters, { tebal: 6 })
   const penanda = shelters.map((s) => L.marker([s.lat, s.lng], { icon: ikon.shelter(s.urutan) }).addTo(peta))
   pasKan(peta, shelters.map((s) => [s.lat, s.lng]), 30)
   let saya = null

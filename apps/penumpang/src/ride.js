@@ -5,6 +5,7 @@ import { sb } from '../../../shared/supabase.js'
 import { esc, icons, toast, sibuk, pesanError, konfirmasi, kosong, skeleton, kartuRute, rupiah, jarak, jam, tanggal, kode, inisial, $, $$ } from '../../../shared/ui.js'
 import { buatPeta, ikon, geserHalus, pasKan, L } from '../../../shared/map.js'
 import { hitungJarak, estimasiTarif, estimasiMenit, lokasiSaya } from '../../../shared/geo.js'
+import { gambarRute } from '../../../shared/rute.js'
 import { auth, RIDE_AKTIF } from './ctx.js'
 
 // Isian formulir disimpan di sini supaya tidak hilang saat pindah halaman
@@ -38,7 +39,9 @@ export async function ride({ el, masihAktif }) {
 
   const peta = buatPeta($('#peta', el))
   const penanda = { A: null, B: null }
-  let garis = null
+  let garis = null, ruteKunci = '', meterJalan = null
+  // Jarak yang dipakai: lewat jalan kalau sudah ada, kalau belum pakai garis lurus
+  const jarakPakai = () => meterJalan ?? hitungJarak(form.A, form.B)
 
   // Kartu lokasi A / B
   function kartu(w) {
@@ -61,8 +64,13 @@ export async function ride({ el, masihAktif }) {
       else penanda[w] = L.marker([d.lat, d.lng], { icon: ikon[w](), draggable: true }).addTo(peta)
         .on('dragend', (e) => { const p = e.target.getLatLng(); form[w].lat = p.lat; form[w].lng = p.lng; gambarPeta(); periksa() })
     })
-    garis?.remove(); garis = null
-    if (form.A && form.B) garis = L.polyline([[form.A.lat, form.A.lng], [form.B.lat, form.B.lng]], { color: '#0033a0', weight: 4, dashArray: '8 10', opacity: 0.8 }).addTo(peta)
+    const kunci = form.A && form.B ? [form.A.lat, form.A.lng, form.B.lat, form.B.lng].join() : ''
+    if (kunci === ruteKunci) return
+    ruteKunci = kunci; meterJalan = null
+    garis?.hapus(); garis = null
+    if (!kunci) return
+    garis = gambarRute(peta, [form.A, form.B])
+    garis.siap.then((h) => { if (h && ruteKunci === kunci) { meterJalan = h.meter; periksa() } })
   }
 
   function gambarSemua(fokus = true) {
@@ -121,18 +129,19 @@ export async function ride({ el, masihAktif }) {
     const v = $('#vmsg', el), btn = $('#pesan', el), rk = $('#ringkas', el)
     const { A, B } = form
     let pesan = '', kelas = 'bad', ok = false
-    const m = A && B ? hitungJarak(A, B) : 0
+    const lurus = A && B ? hitungJarak(A, B) : 0
+    const m = A && B ? jarakPakai() : 0
     if (!A && !B) { pesan = 'Pilih titik jemput dan tujuan untuk melihat tarif.'; kelas = 'info' }
     else if (!A) pesan = 'Isi lokasi penjemputan terlebih dahulu.'
     else if (!B) pesan = 'Isi lokasi tujuan terlebih dahulu.'
     else if (!A.nama.trim() || !B.nama.trim()) pesan = 'Beri nama lokasi agar pengemudi mudah menemukanmu.'
-    else if (m < 50) pesan = 'Lokasi jemput dan tujuan harus berbeda.'
-    else if (m > 15000) pesan = 'Jarak terlalu jauh untuk ITS Ride (maks. 15 km).'
+    else if (lurus < 50) pesan = 'Lokasi jemput dan tujuan harus berbeda.'
+    else if (lurus > 15000) pesan = 'Jarak terlalu jauh untuk ITS Ride (maks. 15 km).'
     else { ok = true; kelas = 'ok'; pesan = '✓ Kedua lokasi lengkap dan berbeda.' }
     v.className = 'vmsg ' + kelas
     v.textContent = pesan
     btn.disabled = !ok
-    rk.innerHTML = A && B && m >= 50 ? `
+    rk.innerHTML = A && B && lurus >= 50 ? `
       <div class="stat"><small>Jarak</small><b>${jarak(m)}</b></div>
       <div class="stat"><small>Waktu</small><b>±${estimasiMenit(m)} mnt</b></div>
       <div class="stat hl"><small>Tarif</small><b>${rupiah(estimasiTarif(m))}</b></div>` : ''
@@ -141,7 +150,7 @@ export async function ride({ el, masihAktif }) {
   // Pesan
   $('#pesan', el).onclick = async (e) => {
     const { A, B } = form
-    const m = hitungJarak(A, B)
+    const m = jarakPakai()
     const yakin = await konfirmasi({
       judul: 'Konfirmasi perjalanan',
       teks: 'Pastikan titik jemput dan tujuan sudah benar.',
@@ -153,10 +162,16 @@ export async function ride({ el, masihAktif }) {
     if (!yakin) return
     const btn = e.target.closest('button')
     sibuk(btn, true, 'Mengirim pesanan...')
-    const { data, error } = await sb.rpc('create_ride', {
+    const isian = {
       p_pickup_name: A.nama.trim(), p_pickup_detail: A.detail || '', p_pickup_lat: A.lat, p_pickup_lng: A.lng,
       p_dest_name: B.nama.trim(), p_dest_detail: B.detail || '', p_dest_lat: B.lat, p_dest_lng: B.lng
-    })
+    }
+    // Kirim jarak lewat jalan supaya tarif sama dengan yang tampil.
+    // (Kalau database belum diperbarui dengan supabase/update-rute-jalan.sql, kirim tanpa jarak.)
+    let { data, error } = await sb.rpc('create_ride', meterJalan ? { ...isian, p_road_m: Math.round(meterJalan) } : isian)
+    if (error && meterJalan && (error.code === 'PGRST202' || /p_road_m/.test(error.message || ''))) {
+      ({ data, error } = await sb.rpc('create_ride', isian))
+    }
     if (error) { sibuk(btn, false); toast(pesanError(error), 'err'); return }
     form.A = null; form.B = null; form.mode = 'A'
     toast('Pesanan terkirim! Mencari pengemudi…', 'ok')
@@ -196,7 +211,7 @@ export async function pesanan({ el, params, masihAktif }) {
   const peta = buatPeta($('#peta', el))
   L.marker([o.pickup_lat, o.pickup_lng], { icon: ikon.A() }).addTo(peta)
   L.marker([o.dest_lat, o.dest_lng], { icon: ikon.B() }).addTo(peta)
-  L.polyline([[o.pickup_lat, o.pickup_lng], [o.dest_lat, o.dest_lng]], { color: '#0033a0', weight: 4, dashArray: '8 10', opacity: 0.7 }).addTo(peta)
+  gambarRute(peta, [{ lat: o.pickup_lat, lng: o.pickup_lng }, { lat: o.dest_lat, lng: o.dest_lng }])
   let motor = null
   pasKan(peta, [[o.pickup_lat, o.pickup_lng], [o.dest_lat, o.dest_lng]])
 

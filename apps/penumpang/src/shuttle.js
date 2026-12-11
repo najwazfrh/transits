@@ -4,6 +4,7 @@
 import { sb } from '../../../shared/supabase.js'
 import { esc, icons, toast, sibuk, pesanError, konfirmasi, openSheet, skeleton, jarak, lalu, $ } from '../../../shared/ui.js'
 import { buatPeta, ikon, geserHalus, pasKan, L } from '../../../shared/map.js'
+import { gambarRute } from '../../../shared/rute.js'
 import { hitungJarak, estimasiMenit } from '../../../shared/geo.js'
 import { auth } from './ctx.js'
 
@@ -24,7 +25,7 @@ export async function shuttle({ el, masihAktif }) {
   if (error) { $('#daftar', el).innerHTML = `<p class="note err">${icons.alert}${esc(pesanError(error))}</p>`; return }
 
   // Garis rute + penanda shelter
-  L.polyline(shelters.map((s) => [s.lat, s.lng]), { color: '#0033a0', weight: 6, opacity: 0.85, lineJoin: 'round', lineCap: 'round' }).addTo(peta)
+  gambarRute(peta, shelters, { tebal: 6 })
   let dipilih = null
   const penandaShelter = shelters.map((s) =>
     L.marker([s.lat, s.lng], { icon: ikon.shelter(s.urutan) }).addTo(peta).on('click', () => bukaShelter(s)))

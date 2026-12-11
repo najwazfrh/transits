@@ -604,3 +604,7 @@ body[data-app="shuttle"] .switch[aria-checked="true"] { background: var(--yel); 
 .peran-opsi.on { color: var(--navy-900); }
 .peran-opsi.on .peran-ikon { background: var(--navy); color: #fff; }
 .auth.pindah { opacity: .55; transform: translateY(4px); transition: opacity .25s, transform .25s; pointer-events: none; }
+
+/* ---------- rute lewat jalan: muncul dengan animasi garis ---------- */
+.rute-jalan { stroke-dasharray: 6000; stroke-dashoffset: 6000; animation: gambar-rute 1.4s ease-out forwards; }
+@keyframes gambar-rute { to { stroke-dashoffset: 0; } }
